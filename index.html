@@ -29,49 +29,59 @@
 
 </section>
 
-        <h1>🟡 PAC-MAN by HANSSY ROY </h1>
+        
+<h1>🟡 PAC-MAN by HANSSY ROY</h1>
 
-        <div class="contenedor-canvas">
-        <!-- MARCADOR -->
-<div class="marcador">
+<section id="zonaJuego" class="zona-juego">
 
-    <span id="score">SCORE: 0</span>
+    <!-- MARCADOR -->
+    <div class="marcador">
 
-    <span id="nivel">NIVEL: 1</span>
-
-    <span id="vidas">VIDAS: 3</span>
-
-</div>
-
-            <canvas
-                id="game"
-                width="560"
-                height="392"
-            ></canvas>
-            <span class="marca-canvas">
-              HANSSY ROY
-            </span>
-
-        </div>
-
-        <p class="instrucciones">
-            Usa las flechas del teclado para mover a Pac-Man
-        </p>
-<div class="controles-moviles">
-
-    <button class="flecha" data-direccion="up">▲</button>
-
-    <div class="fila-flechas">
-
-        <button class="flecha" data-direccion="left">◀</button>
-
-        <button class="flecha" data-direccion="down">▼</button>
-
-        <button class="flecha" data-direccion="right">▶</button>
+        <span id="score">SCORE: 0</span>
+        <span id="nivel">NIVEL: 1</span>
+        <span id="vidas">VIDAS: 3</span>
 
     </div>
 
-</div>
+    <!-- CANVAS -->
+    <div class="contenedor-canvas">
+
+        <canvas
+            id="game"
+            width="560"
+            height="392"
+        ></canvas>
+
+        <span class="marca-canvas">
+            HANSSY ROY
+        </span>
+
+    </div>
+
+    <!-- INSTRUCCIONES -->
+    <p class="instrucciones">
+        Usa las flechas del teclado para mover a Pac-Man
+    </p>
+
+    <!-- CONTROLES MÓVILES -->
+    <div class="controles-moviles">
+
+        <button class="flecha" data-direccion="up">▲</button>
+
+        <div class="fila-flechas">
+
+            <button class="flecha" data-direccion="left">◀</button>
+
+            <button class="flecha" data-direccion="down">▼</button>
+
+            <button class="flecha" data-direccion="right">▶</button>
+
+        </div>
+
+    </div>
+
+</section>
+
 <!-- PANTALLA GAME OVER -->
 <section id="pantallaGameOver" class="pantalla">
 
