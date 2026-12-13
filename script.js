@@ -18,6 +18,29 @@ let score = 0;
 let vidas = 3;
 let nivel = 1;
 let puntosRestantes = 0;
+// =====================================
+// ESTADOS DEL JUEGO
+// =====================================
+
+let estadoJuego = "inicio";
+
+const pantallaInicio =
+    document.getElementById("pantallaInicio");
+
+const pantallaGameOver =
+    document.getElementById("pantallaGameOver");
+
+const zonaJuego =
+    document.getElementById("zonaJuego");
+
+const btnJugar =
+    document.getElementById("btnJugar");
+
+const btnReintentar =
+    document.getElementById("btnReintentar");
+
+const puntuacionFinal =
+    document.getElementById("puntuacionFinal");
 
 // =====================================
 // PODER DE PAC-MAN
@@ -48,6 +71,8 @@ const mapa = [
     "#o.......P........o#",
     "####################"
 ];
+// COPIA ORIGINAL DEL LABERINTO
+const mapaOriginal = mapa.slice();
 
 // =====================================
 // POSICIÓN INICIAL
@@ -202,12 +227,26 @@ function dibujarHUD() {
         canvas.height - 15
     );
 }
+// ACTUALIZAR MARCADOR HTML
 
+function actualizarMarcadorHTML() {
+
+    document.getElementById("score").textContent =
+        "SCORE: " + score;
+
+    document.getElementById("nivel").textContent =
+        "NIVEL: " + nivel;
+
+    document.getElementById("vidas").textContent =
+        "VIDAS: " + vidas;
+}
 // =====================================
 // CONTROLES
 // =====================================
 
 document.addEventListener("keydown", (e) => {
+
+    if (estadoJuego !== "jugando") return;
 
     if (
         e.key === "ArrowRight" ||
@@ -277,6 +316,8 @@ botonesFlecha.forEach((boton) => {
     boton.addEventListener("pointerdown", (e) => {
 
         e.preventDefault();
+
+        if (estadoJuego !== "jugando") return;
 
         const direccion =
             boton.dataset.direccion;
@@ -509,6 +550,9 @@ class Fantasma {
 
         this.x = x;
         this.y = y;
+        // POSICIÓN ORIGINAL DEL FANTASMA
+        this.inicioX = x;
+        this.inicioY = y;
 
         this.color = color;
         this.nombre = nombre;
@@ -519,6 +563,7 @@ class Fantasma {
         this.dy = 0;
 
         this.velocidad = 1.5;
+        this.comido = false;
     }
 
     dibujar() {
@@ -572,14 +617,18 @@ class Fantasma {
 
           ctx.closePath();
 
-        if (poderActivo) {
+        if (this.comido) {
 
-            ctx.fillStyle = "blue";
+    ctx.fillStyle = "#777777";
 
-        } else {
+     } else if (poderActivo) {
 
-            ctx.fillStyle = this.color;
-        }
+    ctx.fillStyle = "#0000ff";
+
+     } else {
+
+    ctx.fillStyle = this.color;
+}
 
         ctx.fill();
 
@@ -643,20 +692,44 @@ class Fantasma {
         ctx.restore();
     }
 
+    
     mover() {
 
-        const siguienteX =
-            this.x + this.dx;
+        // SI FUE COMIDO, REGRESA A SU CASA
+        if (this.comido) {
 
-        const siguienteY =
-            this.y + this.dy;
+            const dx = this.inicioX - this.x;
+            const dy = this.inicioY - this.y;
 
-        if (
-            !esMuro(
-                siguienteX,
-                siguienteY
-            )
-        ) {
+            const distancia = Math.sqrt(
+                dx * dx + dy * dy
+            );
+
+            if (distancia <= this.velocidad) {
+
+                this.x = this.inicioX;
+                this.y = this.inicioY;
+
+                this.comido = false;
+
+                this.dx = 0;
+                this.dy = 0;
+
+            } else {
+
+                this.x += dx / distancia * this.velocidad;
+                this.y += dy / distancia * this.velocidad;
+
+            }
+
+            return;
+        }
+
+        const siguienteX = this.x + this.dx;
+        const siguienteY = this.y + this.dy;
+
+        // CONTINUAR EN LA DIRECCIÓN ACTUAL
+        if (!esMuro(siguienteX, siguienteY)) {
 
             this.x = siguienteX;
             this.y = siguienteY;
@@ -664,59 +737,144 @@ class Fantasma {
             return;
         }
 
+        // BUSCAR NUEVA DIRECCIÓN
+        const objetivo = poderActivo
+            ? {
+                x: this.inicioX,
+                y: this.inicioY
+              }
+            : this.calcularObjetivo();
+
         const direcciones = [
-
-            {
-                dx: this.velocidad,
-                dy: 0
-            },
-
-            {
-                dx: -this.velocidad,
-                dy: 0
-            },
-
-            {
-                dx: 0,
-                dy: this.velocidad
-            },
-
-            {
-                dx: 0,
-                dy: -this.velocidad
-            }
+            { dx: this.velocidad, dy: 0 },
+            { dx: -this.velocidad, dy: 0 },
+            { dx: 0, dy: this.velocidad },
+            { dx: 0, dy: -this.velocidad }
         ];
 
-        const opciones = [];
+        let mejorDireccion = null;
+        let menorDistancia = Infinity;
 
         for (const dir of direcciones) {
 
-            const nx =
-                this.x + dir.dx;
+            // Evitar retroceder si existen otras opciones
+            if (
+                dir.dx === -this.dx &&
+                dir.dy === -this.dy
+            ) {
+                continue;
+            }
 
-            const ny =
-                this.y + dir.dy;
+            const nx = this.x + dir.dx;
+            const ny = this.y + dir.dy;
 
             if (!esMuro(nx, ny)) {
 
-                opciones.push(dir);
+                const distancia = Math.hypot(
+                    objetivo.x - nx,
+                    objetivo.y - ny
+                );
+
+                if (distancia < menorDistancia) {
+
+                    menorDistancia = distancia;
+                    mejorDireccion = dir;
+
+                }
             }
         }
 
-        if (opciones.length > 0) {
+        // Si no hay otra opción, permitir retroceder
+        if (!mejorDireccion) {
 
-            const nueva =
-                opciones[
-                    Math.floor(
-                        Math.random() *
-                        opciones.length
-                    )
-                ];
+            for (const dir of direcciones) {
 
-            this.dx = nueva.dx;
-            this.dy = nueva.dy;
+                const nx = this.x + dir.dx;
+                const ny = this.y + dir.dy;
+
+                if (!esMuro(nx, ny)) {
+
+                    mejorDireccion = dir;
+                    break;
+
+                }
+            }
+        }
+
+        if (mejorDireccion) {
+
+            this.dx = mejorDireccion.dx;
+            this.dy = mejorDireccion.dy;
+
         }
     }
+
+    
+    calcularObjetivo() {
+
+        const velocidad = TILE;
+
+        // BLINKY: persigue directamente a PAC-MAN
+        if (this.nombre === "Blinky") {
+
+            return {
+                x: pacman.x,
+                y: pacman.y
+            };
+        }
+
+        // PINKY: intenta adelantarse cuatro casillas
+        if (this.nombre === "Pinky") {
+
+            return {
+                x: pacman.x + pacman.dx * velocidad * 4,
+                y: pacman.y + pacman.dy * velocidad * 4
+            };
+        }
+
+        // INKY: combina la posición de PAC-MAN
+        // con la posición de BLINKY
+        if (this.nombre === "Inky") {
+
+            const blinky = fantasmas[0];
+
+            const puntoX =
+                pacman.x + pacman.dx * velocidad * 2;
+
+            const puntoY =
+                pacman.y + pacman.dy * velocidad * 2;
+
+            return {
+                x: puntoX + (puntoX - blinky.x),
+                y: puntoY + (puntoY - blinky.y)
+            };
+        }
+
+        // CLYDE: persigue si está lejos,
+        // pero se aleja cuando está cerca
+        if (this.nombre === "Clyde") {
+
+            const dx = pacman.x - this.x;
+            const dy = pacman.y - this.y;
+
+            const distancia = Math.sqrt(
+                dx * dx + dy * dy
+            );
+
+            if (distancia > TILE * 6) {
+                return {
+                    x: pacman.x,
+                    y: pacman.y
+                };
+            }
+
+            return {
+                x: TILE,
+                y: TILE
+            };
+        }
+    }
+
 }
 
 // =====================================
@@ -789,49 +947,76 @@ function actualizarFantasmas() {
 // COLISIÓN PAC-MAN / FANTASMAS
 // =====================================
 
+
 function comprobarColisionFantasmas() {
 
     for (const fantasma of fantasmas) {
 
-        const dx =
-            pacman.x - fantasma.x;
+        const dx = pacman.x - fantasma.x;
+        const dy = pacman.y - fantasma.y;
 
-        const dy =
-            pacman.y - fantasma.y;
-
-        const distancia =
-            Math.sqrt(
-                dx * dx +
-                dy * dy
-            );
+        const distancia = Math.sqrt(
+            dx * dx + dy * dy
+        );
 
         if (
             distancia <
-            pacman.radio +
-            fantasma.radio
+            pacman.radio + fantasma.radio
         ) {
 
-            vidas--;
+            // PAC-MAN TIENE EL PODER
+            if (poderActivo && !fantasma.comido) {
 
-            reiniciarPacman();
+                fantasma.comido = true;
 
-            if (vidas <= 0) {
+                score += 200;
 
-                alert(
-                    "GAME OVER\n\n" +
-                    "Puntaje: " +
-                    score
-                );
+                console.log("¡FANTASMA COMIDO!");
 
-                location.reload();
+                continue;
+            }
+
+            // PAC-MAN NO TIENE EL PODER
+            if (!poderActivo && !fantasma.comido) {
+
+                vidas--;
+
+                reiniciarPacman();
+
+                if (vidas <= 0) {
+
+                    terminarJuego();
+
+                    return;
+                }
 
                 return;
             }
-
-            return;
         }
     }
 }
+
+// =====================================
+// TERMINAR PARTIDA
+// =====================================
+
+function terminarJuego() {
+
+    estadoJuego = "gameover";
+
+    pantallaInicio.style.display = "none";
+    zonaJuego.style.display = "none";
+    pantallaGameOver.style.display = "block";
+
+    puntuacionFinal.textContent =
+        "PUNTUACIÓN: " + score;
+
+    if (musica) {
+        musica.pause();
+    }
+
+}
+
 
 // =====================================
 // REINICIAR PAC-MAN
@@ -847,6 +1032,90 @@ function reiniciarPacman() {
 
     pacman.dx = 0;
     pacman.dy = 0;
+}
+
+// =====================================
+// INICIAR / REINICIAR PARTIDA
+// =====================================
+
+function iniciarPartida() {
+
+    // RESTAURAR EL MAPA
+    mapa.splice(
+        0,
+        mapa.length,
+        ...mapaOriginal
+    );
+
+    // RESTAURAR VARIABLES
+    score = 0;
+    vidas = 3;
+    nivel = 1;
+    puntosRestantes = 0;
+
+    poderActivo = false;
+    tiempoPoder = 0;
+
+    // CONTAR NUEVAMENTE LOS PUNTOS
+    for (let fila = 0; fila < mapa.length; fila++) {
+
+        for (let columna = 0; columna < mapa[fila].length; columna++) {
+
+            if (
+                mapa[fila][columna] === "." ||
+                mapa[fila][columna] === "o"
+            ) {
+                puntosRestantes++;
+            }
+        }
+    }
+
+    // REINICIAR PAC-MAN
+    pacman.x = posicionInicialPacman.x;
+    pacman.y = posicionInicialPacman.y;
+
+    pacman.dx = 0;
+    pacman.dy = 0;
+    pacman.direccion = 0;
+
+    // REINICIAR FANTASMAS
+    fantasmas.forEach((fantasma, index) => {
+
+        fantasma.x = fantasma.inicioX;
+        fantasma.y = fantasma.inicioY;
+
+        fantasma.comido = false;
+
+        fantasma.dx = 0;
+        fantasma.dy = 0;
+
+        if (index === 0) fantasma.dx = 1.5;
+        if (index === 1) fantasma.dx = -1.5;
+        if (index === 2) fantasma.dy = 1.5;
+        if (index === 3) fantasma.dy = -1.5;
+
+    });
+
+    // MOSTRAR EL JUEGO
+    estadoJuego = "jugando";
+
+    pantallaInicio.style.display = "none";
+    pantallaGameOver.style.display = "none";
+    zonaJuego.style.display = "block";
+
+    // INICIAR MÚSICA
+    if (musica) {
+
+        musica.volume = 0.5;
+
+        musica.play().catch(() => {
+            console.log("No se pudo reproducir la música.");
+        });
+
+        musicaIniciada = true;
+    }
+
+    actualizarMarcadorHTML();
 }
 
 // =====================================
@@ -874,6 +1143,10 @@ function comprobarNivel() {
 // =====================================
 
 function actualizar() {
+    if (estadoJuego !== "jugando") {
+    requestAnimationFrame(actualizar);
+    return;
+}
 
     ctx.clearRect(
         0,
@@ -892,6 +1165,8 @@ function actualizar() {
 
     comerPunto();
 
+    actualizarMarcadorHTML();
+
     comprobarNivel();
 
     dibujarMapa();
@@ -905,8 +1180,21 @@ function actualizar() {
     requestAnimationFrame(actualizar);
 }
 
+
 // =====================================
-// INICIAR JUEGO
+// BOTONES Y PANTALLAS
 // =====================================
+
+btnJugar.addEventListener("click", iniciarPartida);
+
+btnReintentar.addEventListener("click", iniciarPartida);
+
+// MOSTRAR PANTALLA INICIAL
+
+pantallaInicio.style.display = "block";
+pantallaGameOver.style.display = "none";
+zonaJuego.style.display = "none";
+
+// INICIAR BUCLE
 
 actualizar();

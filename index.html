@@ -16,16 +16,41 @@
 <body>
 
     <div class="juego">
+        <!-- PANTALLA DE INICIO -->
+<section id="pantallaInicio" class="pantalla">
+
+    <h2>¡BIENVENIDO A PAC-MAN!</h2>
+
+    <p>Prepárate para una aventura arcade.</p>
+
+    <button id="btnJugar">JUGAR</button>
+
+    <p class="marca-agua">HANSSY ROY ©</p>
+
+</section>
 
         <h1>🟡 PAC-MAN by HANSSY ROY </h1>
 
         <div class="contenedor-canvas">
+        <!-- MARCADOR -->
+<div class="marcador">
+
+    <span id="score">SCORE: 0</span>
+
+    <span id="nivel">NIVEL: 1</span>
+
+    <span id="vidas">VIDAS: 3</span>
+
+</div>
 
             <canvas
                 id="game"
                 width="560"
                 height="392"
             ></canvas>
+            <span class="marca-canvas">
+              HANSSY ROY
+            </span>
 
         </div>
 
@@ -47,6 +72,24 @@
     </div>
 
 </div>
+<!-- PANTALLA GAME OVER -->
+<section id="pantallaGameOver" class="pantalla">
+
+    <h2>GAME OVER</h2>
+
+    <p>¡La partida ha terminado!</p>
+
+    <p id="puntuacionFinal">
+        PUNTUACIÓN: 0
+    </p>
+
+    <button id="btnReintentar">
+        VOLVER A JUGAR
+    </button>
+
+    <p class="marca-agua">HANSSY ROY ©</p>
+
+</section>
 
     <audio
         id="bgMusic"
